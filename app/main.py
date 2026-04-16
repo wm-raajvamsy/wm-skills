@@ -13,9 +13,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+import provider_claude
+import provider_gemini
 from shared import (
     OUTPUT_DIR,
-    PROVIDER,
+    PROVIDER_CLAUDE,
+    PROVIDER_GEMINI,
     build_system_prompt,
     collect_image_paths,
     load_rules,
@@ -23,13 +26,23 @@ from shared import (
     print_stats,
     prompt_input,
 )
-import provider_claude as provider
 
 
 def main() -> None:
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        print("Error: ANTHROPIC_API_KEY is not set. Add it to .env")
-        sys.exit(1)
+    provider_name = os.getenv("PROVIDER", "claude").lower()
+
+    if provider_name == "gemini":
+        if not os.getenv("GEMINI_API_KEY"):
+            print("Error: GEMINI_API_KEY is not set. Add it to .env")
+            sys.exit(1)
+        provider = provider_gemini
+        current_cfg = PROVIDER_GEMINI
+    else:
+        if not os.getenv("ANTHROPIC_API_KEY"):
+            print("Error: ANTHROPIC_API_KEY is not set. Add it to .env")
+            sys.exit(1)
+        provider = provider_claude
+        current_cfg = PROVIDER_CLAUDE
 
     OUTPUT_DIR.mkdir(exist_ok=True)
 
@@ -40,8 +53,8 @@ def main() -> None:
     print()
     print("WaveMaker Generation Agent")
     print("=" * 50)
-    print(f"  Provider : {PROVIDER['label']}")
-    print(f"  Model    : {PROVIDER['model']}")
+    print(f"  Provider : {current_cfg['label']}")
+    print(f"  Model    : {current_cfg['model']}")
     print(f"  Skills   : {', '.join(skills)}")
     print(f"  Output   : {OUTPUT_DIR}")
     print()
@@ -75,7 +88,7 @@ def main() -> None:
         t_start = time.time()
 
         try:
-            stats = provider.run(system, skills, text, image_paths, PROVIDER)
+            stats = provider.run(system, skills, text, image_paths, current_cfg)
         except KeyboardInterrupt:
             print("\n  Interrupted.")
             continue
@@ -84,7 +97,7 @@ def main() -> None:
             traceback.print_exc()
             continue
 
-        print_stats(stats, PROVIDER["pricing"], time.time() - t_start)
+        print_stats(stats, current_cfg["pricing"], time.time() - t_start)
 
 
 if __name__ == "__main__":
