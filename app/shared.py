@@ -13,17 +13,31 @@ PROJECT_DIR = Path(__file__).parent
 SKILLS_DIR = PROJECT_DIR / "skills"
 OUTPUT_DIR = PROJECT_DIR / "output"
 
-PROVIDER = {
-    "label": "Claude Opus 4.6 (Anthropic API)",
-    "model": "claude-opus-4-6",
-    "max_tokens": 16384,
+PROVIDER_CLAUDE = {
+    "label": "Claude Sonnet 4.6 (Anthropic API)",
+    "model": "claude-sonnet-4-6",
+    "max_tokens": 12384,
     "pricing": {
-        "input": 5.00,
-        "output": 25.00,
-        "cache_write": 6.25,
-        "cache_read": 0.50,
+        "input": 3.00,
+        "output": 15.00,
+        "cache_write": 3.75,
+        "cache_read": 0.30,
     },
 }
+
+PROVIDER_GEMINI = {
+    "label": "Gemini 3.1 Pro (Google API)",
+    "model": "gemini-3.1-pro-preview",
+    "max_tokens": 16384,
+    "pricing": {
+        "input": 2.0,
+        "output": 12.0,
+        "cache_write": 0.0,
+        "cache_read": 0.0,
+    },
+}
+
+PROVIDER = PROVIDER_CLAUDE
 
 MEDIA_TYPES = {
     ".png": "image/png",
@@ -236,6 +250,22 @@ def tools_anthropic() -> list[dict]:
     return [
         {"name": t["name"], "description": t["description"], "input_schema": t["parameters"]}
         for t in TOOL_DEFS
+    ]
+
+
+def tools_gemini() -> list[dict]:
+    """Gemini tool format."""
+    return [
+        {
+            "function_declarations": [
+                {
+                    "name": t["name"],
+                    "description": t["description"],
+                    "parameters": t["parameters"],
+                }
+                for t in TOOL_DEFS
+            ]
+        }
     ]
 
 

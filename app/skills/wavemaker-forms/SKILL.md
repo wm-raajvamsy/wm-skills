@@ -39,7 +39,7 @@ Generate correct WaveMaker form markup, design tokens, and variables. This skill
 ```xml
 <wm-form name="myForm" title="Form Title" subheading="Optional subtitle"
   dataset="bind:Variables.myVar" formdata="bind:Variables.myVar.dataSet"
-  defaultmode="Edit" messagelayout="Inline"
+ messagelayout="Inline"
   postmessage="Saved successfully" errormessage="Save failed"
   on-beforesubmit="onBeforeSubmit($event, widget, formData)"
   on-success="onSuccess($event, widget, data)"
@@ -130,8 +130,15 @@ The transpiler automatically restructures the form DOM:
 | `datafield` | Value field in dataset |
 | `displayfield` | Display field in dataset |
 | `layoutposition` | `"horizontal"` for inline label+input |
+| `iconclass` | Icon displayed inside the input chrome (e.g. `"wi wi-envelope"`) |
+| `iconposition` | `"left"` / `"right"` — side of the input the icon sits on |
+| `variant` | Appearance variant name for this field — maps to an entry under `appearances["variant-name"].mapping` in `form-controls/form-controls.json` |
 | `on-change` | Change handler |
 | `on-validate` | Custom validation handler |
+
+**Variant emission rule:** when the design shows multiple fields with visibly distinct styling (e.g. one field has a different border, background, or label treatment from the others), give those fields a `variant` attribute and add a matching entry under `appearances` in `form-controls/form-controls.json`. Uniform fields (all fields look the same) need no `variant` — base `mapping` in `form-controls.json` is enough.
+
+**Icon detection rule:** If the design shows an icon inside an input field (envelope on email, phone on mobile number, lock on password, search inside a search input), emit BOTH `iconclass` and `iconposition` on that `wm-form-field`. Do not silently drop the icon — the attribute exists for exactly this purpose.
 
 ### Supported Widget Types
 
@@ -155,6 +162,39 @@ The transpiler automatically restructures the form DOM:
 | `datetime` / `timestamp` | `wm-datetime` | all date + time bindings |
 | `slider` | `wm-slider` | `minvalue`, `maxvalue`, `step`, `showmarkers` |
 | `rating` | `wm-rating` | `dataset`, `maxvalue`, `showcaptions` |
+
+### Composite Fields (Multiple Widgets in One Row)
+
+A `wm-form-field` maps to exactly ONE input widget. Some designs need **two or more interactive widgets sitting horizontally under a single conceptual field** — the field reads as one thing to the user but requires more than one control. A plain `wm-form-field` cannot express this, and collapsing it into a single field silently drops the secondary widget.
+
+**Detection rule — treat as a composite field when any of these are true:**
+- Two interactive widgets sit side-by-side under one visual label
+- One widget visually "prefixes" another (narrower selector on the left, wider input on the right, sharing a border or tight spacing)
+- The widgets together produce a single logical value (a qualified value, a value with a unit, a value with a context)
+
+**Pattern:** place a `<wm-container direction="row">` directly inside the form body, between regular `wm-form-field` elements and `wm-form-action` elements. Inside the container, emit each sub-widget as either a **standalone widget** or a **`wm-form-field`** depending on whether you need it in the form's dataoutput.
+
+```xml
+<wm-container name="composite_row" direction="row" gap="8" alignment="center" width="fill">
+  <wm-select name="prefix_select"
+    dataset="bind:Variables.prefixOptions.dataSet"
+    datafield="code" displayfield="label"
+    width="<narrower-%>">
+  </wm-select>
+  <wm-form-field name="main_input" displayname="" widget="<text|number>"
+    placeholder="<extracted placeholder>"
+    width="<wider-%>">
+  </wm-form-field>
+</wm-container>
+```
+
+**Rules:**
+
+- A standalone widget (e.g. `wm-select`) inside the form body is NOT a `wm-form-field` — its value does NOT flow into the form's `dataoutput` automatically. Bind it to its own variable, or merge it into form data in `on-beforesubmit`
+- Set `displayname=""` on the inner `wm-form-field` to suppress the duplicate label; place the visible label as a sibling `<wm-label>` above the container, or carry it on the container itself
+- Token styling scope: the inner `wm-form-field` is styled by `form-controls/form-controls.json` (via `.app-input`); a standalone `wm-select` in this position is styled by its own `select/select.json` — this is the one case where a per-widget token file is valid inside a form
+- The codegen restructuring rule (§1) still applies: `wm-form-action` nodes are hoisted to the footer; the composite container stays in the body alongside the other fields
+- Widths on the two sub-widgets should reflect the design's visible proportions; do not hardcode 30/70
 
 ---
 
@@ -181,6 +221,30 @@ Actions show/hide based on the form's `isUpdateMode` state:
 <wm-form-action name="edit" display-name="Edit" type="button"
   update-mode="false" action="edit()"></wm-form-action>
 ```
+
+### Proportional Action Layout
+
+By default, multiple `wm-form-action` elements sit at auto width. **Detect when the design specifies explicit action widths** — the two (or more) buttons are clearly different widths, or the primary is visibly wider/narrower than the secondary, or the row together fills the form's width edge-to-edge.
+
+When any of those hold, wrap the actions in a `<wm-container direction="row">` with a `width` attribute on each action that matches the design's visible proportions. The container is hoisted into `wm-form-footer` by codegen as a unit, preserving the proportional layout.
+
+```xml
+<wm-container name="action_row" direction="row" gap="<extracted-gap>" alignment="center" width="fill">
+  <wm-form-action name="<secondary_action>" display-name="<label>" type="<cancel|reset|button>"
+    update-mode="true" width="<narrower-%>">
+  </wm-form-action>
+  <wm-form-action name="<primary_action>" display-name="<label>" type="submit"
+    update-mode="true" width="<wider-%>">
+  </wm-form-action>
+</wm-container>
+```
+
+**When NOT to wrap:**
+- Single action → leave as a direct child of `wm-form`
+- Stacked full-width actions → leave as direct children
+- Multiple actions at equal auto width → leave as direct children
+
+**Width extraction rule:** measure the actual width proportions from the design, do not use default 40/60 or 50/50 splits. If the design shows a clearly narrower secondary (≈40% vs ≈55%) vs a balanced layout (≈48% vs ≈48%), those are different layouts and should produce different widths.
 
 ---
 
@@ -329,20 +393,107 @@ form.submit()
 
 | Part | CSS Class | Token prefix |
 |---|---|---|
-| Root | `.app-form` | `--wm-form-*` |
+| Root | `.app-form` | `--wm-form-wrapper-*` |
 | Header | `.app-form-header` | `--wm-form-header-*` |
+| Header title | `.app-form-title` | `--wm-form-header-title-*` |
+| Header subtitle | `.app-form-sub-title` | `--wm-form-header-sub-title-*` |
 | Body | `.app-form-body` | `--wm-form-body-*` |
 | Footer | `.app-form-footer` | `--wm-form-footer-*` |
 | Field | `.app-form-field` | `--wm-form-field-*` |
 | Field error | `.app-form-field-error-msg` | `--wm-form-error-*` |
 | Label | `.form-label` | `--wm-form-controls-label-*` |
+| Placeholder | `.app-*-place-holder-*`, `.app-select-placeholderText` | `--wm-form-controls-placeholder-color` |
 | Input | `.app-input` | `--wm-form-controls-*` |
+| Input (focused) | `.app-input-focused` | `--wm-form-controls-*` |
+| Input (disabled) | `.app-input-disabled`, `.app-select-disabled` | `--wm-form-controls-*` |
+| Floating label | `.app-*-with-label .app-text-*-flotaing-label` | `--wm-form-controls-floating-*` |
 
 ### Design Token Files for Forms
 
-When generating form tokens, create files for:
-- `form-wrapper/form-wrapper.json` — root, header, body, footer styling
-- Individual field widget tokens (e.g., `text/text.json`, `select/select.json`) as needed
+Every form output requires deciding which of these two files to generate. They are independent — generate one, both, or neither depending on what the design overrides.
+
+| File | Root key | Controls | Generate when… |
+|---|---|---|---|
+| `form-wrapper/form-wrapper.json` | `"form"` | Form shell: background, padding, border, header, body, footer | Design overrides the form container's background, border, header/footer padding, or title color |
+| `form-controls/form-controls.json` | `"form-controls"` | ALL input widgets: border, background, label, placeholder, focus/disabled states | Design specifies a custom input border color, input background, label color, placeholder color, or error text color |
+
+**Both files are needed** for a typical branded form that has both a styled container AND styled inputs.
+
+**Do NOT generate `text/text.json`, `select/select.json`, or other per-widget token files for form inputs.** Those files apply to standalone widgets used outside forms. Inside a `<wm-form>`, all input styling goes through `form-controls/form-controls.json`. The only exception is a `<wm-select>` used as an inline country-code/prefix picker embedded in a container alongside an input — that is a standalone select, not a form-field, and uses `select/select.json`.
+
+### Design Property → Token Path Mapping
+
+When a design spec / layout plan lists custom input styling values, map each property to its exact token path in `form-controls/form-controls.json`. **Only include paths where the design value differs from the foundation default** — omit everything that matches the default.
+
+| Design property | Token path in `form-controls.json` | Type |
+|---|---|---|
+| Input background | `mapping.background` | `color` |
+| Input text color | `mapping.color` | `color` |
+| Input border color | `mapping.border.color` | `color` |
+| Input border radius | `mapping.border.radius` | `radius` |
+| Input border width | `mapping.border.width` | `space` |
+| Input border style | `mapping.border.style` | `style` |
+| Input min height | `mapping.min-height` | `space` |
+| Input padding | `mapping.padding` | `space` |
+| Input font size | `mapping.font.size` | `font` |
+| Input font weight | `mapping.font.weight` | `font` |
+| Placeholder color | `mapping.placeholder.color` | `color` |
+| Label color | `mapping.label.color` | `color` |
+| Label font size | `mapping.label.font.size` | `font` |
+| Label font weight | `mapping.label.font.weight` | `font` |
+| Label margin (vertical) | `mapping.label.margin.vertical` | `space` |
+| Floating label color | `mapping.floating.color` | `color` |
+| Focused border color | `mapping.states.focused.border.color` | `color` |
+| Focused border width | `mapping.states.focused.border.width` | `space` |
+| Focused background | `mapping.states.focused.background` | `color` |
+| Disabled background | `mapping.states.disabled.background` | `color` |
+| Disabled border color | `mapping.states.disabled.border.color` | `color` |
+| Disabled opacity | `mapping.states.disabled.opacity` | `radius` |
+| Error border color | `appearances["error"].mapping.border.color` | `color` |
+| Error text color | `appearances["error"].mapping.color` | `color` |
+
+For form shell properties (`form-wrapper.json`), the analogous mapping is in the property-structure reference at [references/form-token-schema.md](references/form-token-schema.md).
+
+### Token Generation Completeness Checklist
+
+Before finalising `form-controls/form-controls.json`, verify each row — either a value was captured, or it matches the foundation default and was intentionally omitted:
+
+```
+[ ] input background        — captured / matches default
+[ ] input text color        — captured / matches default
+[ ] input border color      — captured / matches default
+[ ] input border radius     — captured / matches default
+[ ] input border width      — captured / matches default
+[ ] input min-height        — captured / matches default
+[ ] label color             — captured / matches default
+[ ] label font size         — captured / matches default
+[ ] placeholder color       — captured / matches default
+[ ] focused border color    — captured / matches default
+[ ] focused border width    — captured / matches default
+[ ] error color             — captured (as appearances["error"] variant) / matches default
+[ ] disabled state          — captured / matches default
+```
+
+**Error tokens go in an appearances variant, never in base mapping.** If the design specifies an error text or border color, place it under `appearances["error"].mapping` in `form-controls/form-controls.json`. Do NOT add `variant="error"` or any error-related attribute to `wm-form-field` in the markup — the form handles error display via its own validation system.
+
+### CRITICAL: form-wrapper.json Top-Level Key
+
+> **The top-level key in `form-wrapper/form-wrapper.json` is `"form"` — NOT `"form-wrapper"`.**
+
+The filename is `form-wrapper.json` but the JSON root object uses `"form"` as its key. Always use `"form"`, never `"form-wrapper"`.
+
+### CRITICAL: Variant Class Naming in Markup
+
+When emitting a `variant` attribute, the `class` attribute follows the **`<root-key>-<variant-name>`** pattern — where `<root-key>` is the JSON root key of the token file that holds the appearance. The class prefix comes from the root key, NEVER from the filename.
+
+| Widget | Token file | Root key | `variant` | Correct `class` | Wrong `class` |
+|---|---|---|---|---|---|
+| `<wm-form>` | `form-wrapper.json` | `"form"` | `login` | `form-login` | `form-wrapper-login` |
+| `<wm-form-field>` | `form-controls.json` | `"form-controls"` | `email` | `form-controls-email` | `form-field-email` |
+
+Do not pattern-match the JSON filename into the class name. `form-wrapper.json` → prefix `form`. `form-controls.json` → prefix `form-controls`. Always read the root key in the JSON.
+
+For the full property structure, correct types, and worked examples see [references/form-token-schema.md](references/form-token-schema.md).
 
 ### Key Foundation Defaults
 
@@ -401,9 +552,25 @@ Forms aren't always obvious. The AI frequently decomposes these into containers 
 
 ### Token Generation for Forms
 
+- **MANDATORY: Global Token First** — Every token value MUST use a foundation token reference when one exists (`{space.*.value}`, `{radius.*.value}`, `{border.width.*.value}`, `{border.style.solid.value}`, `{color.transparent.@.value}`, `{font.weight.*.value}`, etc.). Static/literal values are LAST RESORT only. See `form-token-schema.md` for the complete lookup.
 - Form wrapper tokens go in `form-wrapper/form-wrapper.json`
 - Only create custom tokens when the design differs from foundation defaults
 - Common overrides: header background, footer border, field spacing, error message color
+- **Shorthand support**: `padding`, `border.width`, and `border.radius` support CSS shorthand (1, 2, or 4 values). For single-side borders use `"{border.width.0.value} {border.width.0.value} {border.width.1.value} {border.width.0.value}"`. NEVER use longhand sub-properties.
 
 For detailed architecture and runtime internals, see [references/form-architecture.md](references/form-architecture.md).
 For concrete markup examples, see [references/form-markup-examples.md](references/form-markup-examples.md).
+
+---
+
+## 9. Form-Field & Form-Controls Styling
+
+Two token files govern form styling. `form-wrapper/form-wrapper.json` (root key `"form"`) styles the form shell. `form-controls/form-controls.json` (root key `"form-controls"`) styles every input widget — text, number, textarea, select, checkbox, radioset, toggle — plus labels, placeholders, and focus/disabled states.
+
+**How overrides work in each file:**
+- `form-wrapper` — `<wm-form>` takes a `variant` attribute; overrides go under `appearances["variant-name"].mapping`. Do NOT write meta or base mapping — only what differs per variant.
+- `form-controls` — `<wm-form-field>` also takes a `variant` attribute. Use the base `mapping` for styling that applies uniformly to all fields, AND `appearances["variant-name"].mapping` for per-variant overrides when fields need distinct styling. Only include properties that differ from defaults.
+
+**Floating label rules:** Supported on `text`, `password`, `number`, `textarea`, `date`, `time`, `datetime`, `currency`. NOT supported on `select`, `checkbox`, `radioset`, `toggle`. Enabled via `captionposition="floating"` on `<wm-form>`. Note: the LESS class has a typo — `flotaing` not `floating` — do not correct it.
+
+For the complete property structure, correct token types, and a worked example for each file see [references/form-token-schema.md](references/form-token-schema.md).

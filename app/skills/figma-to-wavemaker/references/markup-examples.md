@@ -227,7 +227,7 @@ Use for: back + action (heart, share, cart, settings, etc.)
 Icon-only button token (complete override required — btn uses FLAT `background`, SIBLING `radius`, `shadow`):
 ```json
 { "btn": { "appearances": { "icon-circle": { "mapping": {
-  "background": { "value": "transparent", "type": "color" },
+  "background": { "value": "{color.transparent.@.value}", "type": "color" },
   "color": { "value": "#1A1A1Aff", "type": "color" },
   "border": { "color": { "value": "#E5E5E5ff", "type": "color" }, "width": { "value": "{border.width.1.value}", "type": "border" }, "style": { "value": "{border.style.solid.value}", "type": "border" } },
   "radius": { "value": "{radius.circle.value}", "type": "radius" },
@@ -266,18 +266,18 @@ Pill container token (container uses NESTED `background.color` and `border.radiu
 { "container": { "appearances": { "pill-row": { "mapping": {
   "background": { "color": { "value": "#FFFFFFff", "type": "color" } },
   "border": { "color": { "value": "#E8E8E8ff", "type": "color" }, "width": { "value": "{border.width.1.value}", "type": "border" }, "style": { "value": "{border.style.solid.value}", "type": "border" }, "radius": { "value": "{radius.pill.value}", "type": "radius" } },
-  "padding": { "top": { "value": "{space.3.value}", "type": "space" }, "bottom": { "value": "{space.3.value}", "type": "space" }, "left": { "value": "{space.4.value}", "type": "space" }, "right": { "value": "{space.4.value}", "type": "space" } }
+  "padding": { "value": "{space.3.value} {space.4.value}", "type": "space" }
 } } } } }
 ```
 
 Select token (strip chrome for inline use — includes arrow-button to fully neutralize):
 ```json
 { "select": { "appearances": { "pill-inline": { "mapping": {
-  "border": { "style": { "value": "none", "type": "border" }, "width": { "value": "{border.width.0.value}", "type": "border" }, "color": { "value": "transparent", "type": "color" } },
-  "background": { "color": { "value": "transparent", "type": "color" } },
+  "border": { "style": { "value": "none", "type": "border" }, "width": { "value": "{border.width.0.value}", "type": "border" }, "color": { "value": "{color.transparent.@.value}", "type": "color" } },
+  "background": { "color": { "value": "{color.transparent.@.value}", "type": "color" } },
   "padding": { "value": "{space.0.value}", "type": "space" },
   "min-width": { "value": "{space.0.value}", "type": "space" },
-  "arrow-button": { "background-color": { "value": "transparent", "type": "color" }, "padding": { "value": "{space.0.value}", "type": "space" }, "border-width": { "value": "{border.width.0.value}", "type": "border" }, "border-style": { "value": "none", "type": "border" }, "border-color": { "value": "transparent", "type": "color" } }
+  "arrow-button": { "background-color": { "value": "{color.transparent.@.value}", "type": "color" }, "padding": { "value": "{space.0.value}", "type": "space" }, "border-width": { "value": "{border.width.0.value}", "type": "border" }, "border-style": { "value": "none", "type": "border" }, "border-color": { "value": "{color.transparent.@.value}", "type": "color" } }
 } } } } }
 ```
 
@@ -321,8 +321,8 @@ Use for: reviews, comments, messages, contacts, transactions — any repeated it
 Flat list token (ROOT-level overrides only — ⚠️ `item.*` tokens don't work in RN):
 ```json
 { "list": { "appearances": { "flat-list": { "mapping": {
-  "background": { "color": { "value": "transparent", "type": "color" } },
-  "border": { "width": { "value": "{border.width.0.value}", "type": "border" }, "style": { "value": "none", "type": "border" }, "color": { "value": "transparent", "type": "color" }, "radius": { "value": "{radius.none.value}", "type": "radius" } },
+  "background": { "color": { "value": "{color.transparent.@.value}", "type": "color" } },
+  "border": { "width": { "value": "{border.width.0.value}", "type": "border" }, "style": { "value": "none", "type": "border" }, "color": { "value": "{color.transparent.@.value}", "type": "color" }, "radius": { "value": "{radius.none.value}", "type": "radius" } },
   "padding": { "value": "{space.0.value}", "type": "space" }
 } } } } }
 ```

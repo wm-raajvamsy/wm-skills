@@ -103,7 +103,6 @@ Property paths are NOT universal — each component has its own structure. Using
 | radius | `radius` (sibling) | `border.radius` (nested) | `border.radius` | — | — |
 | shadow | `shadow` | `box-shadow` | — | — | — |
 | icon size | `icon.size` | — | — | `font-size` | `icon.size` |
-| text-decoration | — | — | `text.decoration` | — | — |
 
 ### Rule 3: `type` key required on every leaf token
 
@@ -119,7 +118,7 @@ There is NO `shadow` or `misc` type. Shadow/box-shadow use `"type": "radius"`. B
 ### Rule 4: Remaining format rules
 
 4. **8-digit hex colors** — `"#7C4DFFff"` (with `ff` alpha suffix).
-5. **Padding shorthand or longhand** — Shorthand when all sides equal, longhand when they differ. Can mix refs: `"14px {space.6.value}"`.
+5. **Padding ALWAYS shorthand** — Use CSS shorthand: 1 value (all sides), 2 values (vertical horizontal), or 4 values (top right bottom left). NEVER use longhand sub-properties (`padding.top`, `padding.left`, etc.). Can mix refs: `"{space.1.value} {space.6.value}"`. Same applies to `border.width` and `border.radius` — use shorthand like `"{border.width.0.value} {border.width.0.value} {border.width.1.value} {border.width.0.value}"` for single-side borders.
 6. **No meta or selectors** — Output only the `appearances` subtree.
 7. **No linear gradients** — Never use gradient values.
 8. **Component naming** — Button root key is `btn`. All others use full name. Folder always uses full name: `button/button.json`.
@@ -168,7 +167,7 @@ Before outputting any token file, verify EVERY item:
 - [ ] Root key: `btn` for buttons, full name for everything else
 - [ ] Every leaf token has BOTH `value` AND `type` keys
 - [ ] `type` is one of: `color`, `space`, `font`, `radius`, `border` — NO `shadow`, NO `misc`
-- [ ] Per-component property paths: `btn`/`picture` use flat `background`/`radius`/`shadow`; `container`/`list`/`list-template` use `background.color`/`border.radius`/`box-shadow`; `label` uses `background-color`/`border.radius`/`text.decoration`; `icon` uses `font-size`; `rating` uses `icon.size` and `states.active.icon.color`
+- [ ] Per-component property paths: `btn`/`picture` use flat `background`/`radius`/`shadow`; `container`/`list`/`list-template` use `background.color`/`border.radius`/`box-shadow`; `label` uses `background-color`/`border.radius`/`text.decoration` (nested under `text`); `icon` uses `font-size`; `rating` uses `icon.size` and `states.active.icon.color`
 - [ ] List row styling in separate `list-template` token file (NOT `listItem.*` sub-parts in `list` — `item.*` has NO EFFECT in RN)
 - [ ] Foundation references used EVERYWHERE a match exists — static values ONLY for custom colors and non-standard sizes
 - [ ] No invalid references: `{border.style.none.value}` does NOT exist (use literal `"none"`), `{border.radius.*}` does NOT exist (use `{radius.*}`)

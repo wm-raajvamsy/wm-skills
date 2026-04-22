@@ -2,12 +2,69 @@
 
 Concrete, copy-ready examples for common form patterns.
 
+## Token File: form-wrapper/form-wrapper.json — Correct Structure
+
+> **IMPORTANT**: The top-level JSON key is `"form"`, NOT `"form-wrapper"`.
+> The file is named `form-wrapper.json` but the root object key is always `"form"`.
+> This matches the canonical WaveMaker Foundation CSS token source.
+
+```json
+{
+  "form": {
+    "appearances": {
+      "login": {
+        "mapping": {
+          "background": { "value": "{color.transparent.@.value}", "type": "color" },
+          "padding":    { "value": "{space.0.value}", "type": "space" },
+          "border": {
+            "width":  { "value": "{border.width.0.value}", "type": "space" },
+            "style":  { "value": "none", "type": "radius" },
+            "color":  { "value": "{color.transparent.@.value}", "type": "color" },
+            "radius": { "value": "{radius.none.value}", "type": "radius" }
+          },
+          "header": {
+            "background": { "value": "{color.transparent.@.value}", "type": "color" },
+            "padding": {
+              "vertical":   { "value": "{space.0.value}", "type": "space" },
+              "horizontal": { "value": "{space.0.value}", "type": "space" }
+            }
+          },
+          "body": {
+            "background": { "value": "{color.transparent.@.value}", "type": "color" },
+            "padding": {
+              "vertical":   { "value": "{space.0.value}", "type": "space" },
+              "horizontal": { "value": "{space.0.value}", "type": "space" }
+            }
+          },
+          "footer": {
+            "background": { "value": "{color.transparent.@.value}", "type": "color" },
+            "padding": {
+              "vertical":   { "value": "{space.4.value}", "type": "space" },
+              "horizontal": { "value": "{space.0.value}", "type": "space" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+**Wrong — never generate this:**
+```json
+{ "form-wrapper": { "appearances": { ... } } }
+```
+
+**Appearance class name:** Use `form-<appearance-name>` for the form wrapper in the markup when using custom styles.
+
+---
+
 ## Example 1: Login Form
 
 ```xml
 <wm-form name="loginForm" title="Welcome Back" subheading="Sign in to continue"
-  captionposition="floating" defaultmode="Edit" messagelayout="Inline"
-  on-beforesubmit="onLogin($event, widget, formData)">
+  captionposition="floating" messagelayout="Inline"
+  on-beforesubmit="onLogin($event, widget, $data)">
 
   <wm-form-field name="email" displayname="Email" widget="text"
     required="true" placeholder="Enter your email"
@@ -29,9 +86,9 @@ Concrete, copy-ready examples for common form patterns.
 <wm-form name="profileForm" title="Edit Profile"
   formdata="bind:Variables.userProfile.dataSet"
   dataset="bind:Variables.userProfile"
-  defaultmode="Edit" itemsperrow="xs-1 sm-2 md-2 lg-2"
+  itemsperrow="xs-1 sm-2 md-2 lg-2"
   messagelayout="Toaster" postmessage="Profile updated!"
-  on-success="onProfileSaved($event, widget, data)">
+  on-success="onProfileSaved($event, widget, $data)">
 
   <wm-form-field name="firstName" displayname="First Name" widget="text"
     required="true" placeholder="First name"></wm-form-field>
@@ -139,10 +196,10 @@ Concrete, copy-ready examples for common form patterns.
 ```xml
 <wm-form name="employeeForm" title="New Employee"
   metadata="bind:Variables.formMetadata.dataSet"
-  defaultmode="Edit" messagelayout="Inline"
+  messagelayout="Inline"
   on-beforerender="filterFieldsByRole($metadata, widget)"
-  on-beforesubmit="validateEmployee($event, widget, formData)"
-  on-success="onEmployeeCreated($event, widget, data)">
+  on-beforesubmit="validateEmployee($event, widget, $data)"
+  on-success="onEmployeeCreated($event, widget, $data)">
 
   <wm-form-action name="submit" display-name="Create Employee" type="submit"
     update-mode="true" iconclass="fa fa-plus"></wm-form-action>
@@ -155,8 +212,8 @@ Concrete, copy-ready examples for common form patterns.
 
 ```xml
 <wm-form name="settingsForm" title="Settings"
-  layoutposition="horizontal" defaultmode="Edit"
-  on-beforesubmit="saveSettings($event, widget, formData)">
+  layoutposition="horizontal"
+  on-beforesubmit="saveSettings($event, widget, $data)">
 
   <wm-form-field name="language" displayname="Language" widget="select"
     dataset="English,Spanish,French,German,Japanese"
@@ -184,8 +241,8 @@ Concrete, copy-ready examples for common form patterns.
 
 ```xml
 <wm-form name="userForm" title="User Registration"
-  defaultmode="Edit" dataset="bind:Variables.createUser"
-  on-success="onUserCreated($event, widget, data)">
+ dataset="bind:Variables.createUser"
+  on-success="onUserCreated($event, widget, $data)">
 
   <wm-form-field name="name" displayname="Full Name" widget="text"
     required="true"></wm-form-field>
@@ -195,7 +252,7 @@ Concrete, copy-ready examples for common form patterns.
 
   <!-- Nested address form — its dataoutput merges into parent -->
   <wm-form name="addressForm" parentForm="userForm" title="Address"
-    dataset="bind:Variables.createAddress" defaultmode="Edit">
+    dataset="bind:Variables.createAddress">
 
     <wm-form-field name="street" displayname="Street" widget="text"
       required="true"></wm-form-field>
@@ -248,6 +305,7 @@ Every key in a metadata object maps directly to a `wm-form-field` attribute:
 |---|---|---|---|
 | `name` | Yes | `"firstName"` | Field identifier, dataoutput key |
 | `displayname` | Yes | `"First Name"` | Label text |
+| `key` | Yes | `"firstName"` | Alternative field identifier |
 | `widget` | Yes | `"text"` | Widget type (see SKILL.md §2) |
 | `required` | No | `"true"` | Validation |
 | `defaultvalue` | No | `"John"` | Pre-filled value |

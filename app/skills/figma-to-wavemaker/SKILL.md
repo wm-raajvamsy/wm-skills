@@ -339,7 +339,7 @@ For every `class`/`variant` pair in the markup, generate a token JSON file. Read
 **Per-component property paths** (see `references/token-schema.md` for full detail):
 - `btn`/`picture`: `background` (flat), `radius` (sibling), `shadow`
 - `container`/`list`: `background.color` (nested), `border.radius` (nested), `box-shadow`
-- `label`: `background-color` (flat key), `border.radius`, `text.decoration` (values: `none`/`underline`/`line-through`)
+- `label`: `background-color` (flat key), `border.radius`, `padding` (shorthand), `text.decoration` (nested under `text`, values: `none`/`underline`/`line-through`)
 - `icon`: `font-size` for size; `rating`: `icon.size`, `icon.color`, `states.active.icon.color`
 
 #### Token Rules (ALL mandatory)

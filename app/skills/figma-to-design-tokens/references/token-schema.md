@@ -2,7 +2,7 @@
 
 ## Component Names
 
-Use these exact names: accordion, anchor, audio, badge, barcodescanner, breadcrumb, btn, button-group, calendar, camera, cards, carousel, checkbox, checkboxset, chips, container, currency, datetime, dropdown-menu, fileupload, form-control, grid-layout, icon, label, left-nav, list, login, lottie, message, modal-dialog, nav, page-layout, pagination, panel, picture, popover, progress-bar, progress-circle, radioset, rating, richtext-editor, scrollbar, search, select, slider, spinner, switch, tabbar, tabs, textarea, tile, toast, toggle, video, webview, wizard
+Use these exact names: accordion, anchor, audio, badge, barcodescanner, breadcrumb, btn, button-group, calendar, camera, cards, carousel, checkbox, checkboxset, chips, container, currency, datetime, dropdown-menu, fileupload, form-control, grid-layout, icon, label, left-nav, list, list-template, login, lottie, message, modal-dialog, nav, page-layout, pagination, panel, picture, popover, progress-bar, progress-circle, radioset, rating, richtext-editor, scrollbar, search, select, slider, spinner, switch, tabbar, tabs, textarea, tile, toast, toggle, video, webview, wizard
 
 ## JSON Structure
 
@@ -150,7 +150,7 @@ When the design value does NOT match any foundation token, use a literal value (
 "border": {
   "width": { "value": "{border.width.0.value}", "type": "border" },
   "style": { "value": "none", "type": "border" },
-  "color": { "value": "transparent", "type": "color" }
+  "color": { "value": "{color.transparent.@.value}", "type": "color" }
 },
 "shadow": { "value": "none", "type": "radius" },
 "padding": { "value": "{space.0.value} {space.6.value}", "type": "space" },
@@ -204,33 +204,50 @@ When the design value does NOT match any foundation token, use a literal value (
   "style": { "value": "{border.style.base.value}", "type": "radius" },
   "color": { "value": "{color.primary.@.value}", "type": "color" }
 },
-"padding": {
-  "left": { "value": "{space.0.value}", "type": "space" },
-  "right": { "value": "{space.0.value}", "type": "space" },
-  "top": { "value": "{space.0.value}", "type": "space" },
-  "bottom": { "value": "{space.0.value}", "type": "space" }
-}
+"padding": { "value": "{space.0.value}", "type": "space" }
 ```
 - `background-color` FLAT KEY (not `background` or `background.color`)
 - `border.radius` INSIDE border
-- `padding` uses LONGHAND (per-side)
+- `padding` uses SHORTHAND (same as other components)
+- `text.decoration` for underline/line-through/none (CSS variable: `--wm-label-text-decoration`)
 
 #### `list`
 ```json
 "background": {
-  "color": { "value": "transparent", "type": "color" }
+  "color": { "value": "{color.transparent.@.value}", "type": "color" }
 },
 "border": {
   "style": { "value": "{border.style.base.value}", "type": "border" },
   "width": { "value": "{border.width.0.value}", "type": "border" },
-  "color": { "value": "transparent", "type": "color" },
+  "color": { "value": "{color.transparent.@.value}", "type": "color" },
   "radius": { "value": "{radius.none.value}", "type": "radius" }
 },
 "padding": { "value": "{space.0.value}", "type": "space" }
 ```
 - `background.color` NESTED (same as container)
 - `border.radius` INSIDE border
-- **⚠️ `item.*` sub-part tokens DO NOT WORK in React Native** — see "List `item.*` Token Limitation" section below. Only ROOT-level properties (`background`, `border`, `padding`) are effective.
+- Row-level styling goes in a **separate `list-template` component** (NOT `listItem` sub-part)
+
+#### `list-template`
+```json
+"background": {
+  "color": { "value": "{color.surface.@.value}", "type": "color" }
+},
+"border": {
+  "style": { "value": "{border.style.base.value}", "type": "border" },
+  "width": { "value": "{border.width.0.value}", "type": "border" },
+  "color": { "value": "{color.transparent.@.value}", "type": "color" },
+  "radius": { "value": "{radius.sm.value}", "type": "radius" }
+},
+"box-shadow": { "value": "{elevation.shadow.1.value}", "type": "radius" },
+"padding": { "value": "{space.1.value}", "type": "space" },
+"min-height": { "value": "56px", "type": "space" }
+```
+- Separate token file: `list-template/list-template.json` (root key: `"list-template"`)
+- Owns all row-level visual properties (background, padding, border-radius, shadow, min-height)
+- `background.color` NESTED (same as container/list)
+- `border.radius` INSIDE border
+- `box-shadow` (same as container, NOT `shadow`)
 
 #### `picture`
 ```json
@@ -287,16 +304,16 @@ When the design value does NOT match any foundation token, use a literal value (
 
 ### Quick Lookup: Which structure does each component use?
 
-| Property | `btn` | `container` | `label` | `list` | `picture` | `icon` | `rating` |
-|----------|-------|-------------|---------|--------|-----------|--------|----------|
-| bg color | `background` | `background.color` | `background-color` | `background.color` | `background` | — | — |
-| radius | `radius` | `border.radius` | `border.radius` | `border.radius` | `radius` | — | — |
-| shadow | `shadow` | `box-shadow` | — | — | — | — | — |
-| padding | shorthand | shorthand | longhand | shorthand | shorthand | — | shorthand |
-| icon size | `icon.size` | — | — | — | — | `font-size` | `icon.size` |
-| bg type | `color` | `color` | `color` | `color` | `color` | — | — |
-| radius type | `radius` | `radius` | `radius` | `radius` | `radius` | — | — |
-| shadow type | `radius` | `radius` | — | — | — | — | — |
+| Property | `btn` | `container` | `label` | `list` | `list-template` | `picture` | `icon` | `rating` |
+|----------|-------|-------------|---------|--------|-----------------|-----------|--------|----------|
+| bg color | `background` | `background.color` | `background-color` | `background.color` | `background.color` | `background` | — | — |
+| radius | `radius` | `border.radius` | `border.radius` | `border.radius` | `border.radius` | `radius` | — | — |
+| shadow | `shadow` | `box-shadow` | — | — | `box-shadow` | — | — | — |
+| padding | shorthand | shorthand | shorthand | shorthand | shorthand | shorthand | — | shorthand |
+| icon size | `icon.size` | — | — | — | — | — | `font-size` | `icon.size` |
+| bg type | `color` | `color` | `color` | `color` | `color` | `color` | — | — |
+| radius type | `radius` | `radius` | `radius` | `radius` | `radius` | `radius` | — | — |
+| shadow type | `radius` | `radius` | — | — | `radius` | — | — | — |
 
 ### Common Properties (same across all components)
 
@@ -318,6 +335,20 @@ When the design value does NOT match any foundation token, use a literal value (
 | Opacity | `opacity` | `"opacity": { "value": "1", "type": "radius" }` |
 | Cursor | `cursor` | `"cursor": { "value": "pointer", "type": "radius" }` |
 
+### Key Differences from Old Format
+
+| Old (WRONG) | New (CORRECT) | Change |
+|-------------|---------------|--------|
+| `{ "value": "#7C4DFF" }` (no type) | `{ "value": "#7C4DFFff", "type": "color" }` | Add `type`, add `ff` alpha |
+| `"type": "shadow"` | `"type": "radius"` | Shadow uses `radius` type |
+| `"type": "misc"` | `"type": "radius"` or `"type": "border"` | No `misc` type exists |
+| `"border.style": { "type": "misc" }` | `"border.style": { "type": "border" }` | Border props use `border` type |
+| `"16px"` (literal) | `"{space.4.value}"` (reference) | Prefer foundation refs |
+| `"activeStar.color"` | `"states.active.icon.color"` | Rating uses states path |
+| Universal `background` | Per-component (see table) | `btn`=flat, `container`=nested, `label`=`background-color` |
+| Universal `radius` | Per-component (see table) | `btn`/`picture`=sibling, `container`/`list`/`label`=inside border |
+| Universal `shadow` | Per-component (see table) | `btn`/`picture`=`shadow`, `container`=`box-shadow` |
+
 ## Nested Properties — Full Examples
 
 ### Border (groups color, width, style, and radius together)
@@ -335,23 +366,52 @@ When the design value does NOT match any foundation token, use a literal value (
 "border": {
   "style": { "value": "none", "type": "border" },
   "width": { "value": "{border.width.0.value}", "type": "border" },
-  "color": { "value": "transparent", "type": "color" },
+  "color": { "value": "{color.transparent.@.value}", "type": "color" },
   "radius": { "value": "{radius.none.value}", "type": "radius" }
 }
 ```
+
+## Shorthand Property Support
+
+**`padding`, `margin`, `border.width`, and `border.radius` ALL support CSS shorthand values.** Use shorthand format — NEVER use longhand (per-side sub-properties like `padding.top`, `padding.left`, `border.width.top`, etc.).
+
+Shorthand formats (same as CSS):
+- **1 value** — all sides: `"16px"` or `"{space.4.value}"`
+- **2 values** — vertical horizontal: `"4px 8px"` or `"{space.1.value} {space.2.value}"`
+- **4 values** — top right bottom left: `"{border.width.0.value} {border.width.0.value} {border.width.1.value} {border.width.0.value}"` or `"{space.0.value} {space.0.value} {space.1.value} {space.0.value}"`
+
+You can mix foundation token references and literal values in the same shorthand string.
 
 ### Padding — shorthand (all sides equal)
 ```json
 "padding": { "value": "{space.4.value}", "type": "space" }
 ```
 
-### Padding — longhand (sides differ)
+### Padding — shorthand (vertical/horizontal differ)
 ```json
-"padding": {
-  "top": { "value": "14px", "type": "space" },
-  "bottom": { "value": "14px", "type": "space" },
-  "left": { "value": "20px", "type": "space" },
-  "right": { "value": "20px", "type": "space" }
+"padding": { "value": "{space.1.value} {space.2.value}", "type": "space" }
+```
+
+### Padding — shorthand (all sides differ)
+```json
+"padding": { "value": "{space.2.value} {space.4.value} {space.2.value} {space.4.value}", "type": "space" }
+```
+
+### Border Width — shorthand (bottom-only border)
+When the design shows a border on only ONE side (e.g., bottom border on a text label), use 4-value shorthand with `0px` for the sides without a border:
+```json
+"border": {
+  "width": { "value": "{border.width.0.value} {border.width.0.value} {border.width.1.value} {border.width.0.value}", "type": "border" },
+  "style": { "value": "{border.style.solid.value}", "type": "border" },
+  "color": { "value": "{color.primary.@.value}", "type": "color" }
+}
+```
+⚠️ **CRITICAL**: If the design shows a border on only one side, do NOT set `border.width` to `0` or `{border.width.0.value}`. That removes ALL borders. Use shorthand: `"{border.width.0.value} {border.width.0.value} {border.width.1.value} {border.width.0.value}"` (bottom only), `"{border.width.0.value} {border.width.0.value} {border.width.0.value} {border.width.1.value}"` (left only), `"{border.width.1.value} {border.width.0.value} {border.width.0.value} {border.width.0.value}"` (top only), `"{border.width.0.value} {border.width.1.value} {border.width.0.value} {border.width.0.value}"` (right only).
+
+### Border Radius — shorthand (top corners only)
+```json
+"border": {
+  "radius": { "value": "{radius.sm.value} {radius.sm.value} {radius.none.value} {radius.none.value}", "type": "radius" }
 }
 ```
 
@@ -389,7 +449,8 @@ Tokens target specific **parts** of a widget. Use dot notation for part-specific
 | `btn` | root, text, icon | `background` (root), `color` (text), `icon.size` |
 | `label` | root, text | `background-color`, `color`, `font-size` |
 | `cards` | root, title, subheading, content, footer | `title.color`, `title.font-size`, `footer.background.color` |
-| `list` | root only (⚠️ `item.*` broken in RN) | ROOT tokens only: `background.color`, `padding`. **`item.*` tokens have NO EFFECT** — see limitation section below |
+| `list` | root | `background.color`, `padding`, `border.radius` |
+| `list-template` | root | `background.color`, `padding`, `border.radius`, `min-height` |
 | `tabs` | root, tabItem, activeTabItem | `tabItem.color`, `activeTabItem.border.color` |
 | `accordion` | root, paneHeader, paneContent | `paneHeader.background.color`, `paneHeader.color` |
 | `panel` | root, header, content, footer | `header.background.color`, `header.color` |
@@ -400,7 +461,7 @@ Tokens target specific **parts** of a widget. Use dot notation for part-specific
 | `toggle` | root, track, thumb | `track.background.color`, `thumb.background.color` |
 | `rating` | root, icon (inactive stars), states.active.icon (filled stars), text (caption) | `icon.color` (inactive), `states.active.icon.color` (filled), `icon.size` |
 | `search` | root, input, icon | `input.background.color`, `icon.color` |
-| `chips` | root, chip, chipText | `chip.background.color`, `chipText.color` |
+| `chips` | root, item (chip pill), item.border, item.icon, list (chip container), states.active (selected: background-color, color, item.border.color) | `item.border.radius.@`, `item.padding`, `item.font-size`, `states.active.background-color`, `states.active.color`, `states.active.item.border.color` |
 | `progress-bar` | root, track, fill | `track.background.color`, `fill.background.color` |
 | `progress-circle` | root, track, fill, text | `fill.color`, `text.font-size` |
 | `spinner` | root, icon | `icon.color`, `icon-size` |
@@ -439,12 +500,7 @@ Tokens target specific **parts** of a widget. Use dot notation for part-specific
             "color": { "value": "#E8E8E8ff", "type": "color" },
             "radius": { "value": "{radius.pill.value}", "type": "radius" }
           },
-          "padding": {
-            "top": { "value": "14px", "type": "space" },
-            "bottom": { "value": "14px", "type": "space" },
-            "left": { "value": "20px", "type": "space" },
-            "right": { "value": "20px", "type": "space" }
-          }
+          "padding": { "value": "14px 20px", "type": "space" }
         }
       }
     }
@@ -464,7 +520,7 @@ Tokens target specific **parts** of a widget. Use dot notation for part-specific
           "border": {
             "width": { "value": "{border.width.0.value}", "type": "border" },
             "style": { "value": "none", "type": "border" },
-            "color": { "value": "transparent", "type": "color" }
+            "color": { "value": "{color.transparent.@.value}", "type": "color" }
           },
           "height": { "value": "36px", "type": "space" },
           "min-width": { "value": "36px", "type": "space" },
@@ -479,65 +535,29 @@ Tokens target specific **parts** of a widget. Use dot notation for part-specific
 }
 ```
 
-## Widget Default Overrides
+## Widget Default Overrides Checklist
 
-For the complete per-widget defaults table (list, button, search, label, select, card, rating, etc.), see `widget-defaults.md`. When generating tokens, check each widget against the design and override any defaults that don't match.
+Many widgets have built-in visual defaults from their `*.styles.ts` files that render even without tokens. When generating tokens, you MUST explicitly override these defaults if the design differs. Failing to override them is the #1 cause of visual mismatch.
 
-### CRITICAL: Flat List Override Template
-
-When a list is used for flat/clean layouts (filter pills, message threads, promo cards, thumbnail rows — any list where items should NOT look like cards), style the list ROOT and the `wm-listtemplate` component.
-
-#### Step 1: List component token (`tokens/list/list.json`)
-
-Override ROOT-level properties only (these DO work):
-
-```json
-{
-  "background": {
-    "color": { "value": "transparent", "type": "color" }
-  },
-  "border": {
-    "width": { "value": "{border.width.0.value}", "type": "border" },
-    "style": { "value": "none", "type": "border" },
-    "color": { "value": "transparent", "type": "color" },
-    "radius": { "value": "{radius.none.value}", "type": "radius" }
-  },
-  "padding": { "value": "{space.0.value}", "type": "space" }
-}
-```
-
-**DO NOT add `item.*` tokens** — they are silently ignored in React Native.
-
-#### Step 2: List template token (`tokens/list-template/list-template.json`)
-
-Generate a flat appearance for the list template to neutralize its white background. This is the PRIMARY mechanism for making flat lists work:
-
-```json
-{
-  "list-template": {
-    "appearances": {
-      "flat": {
-        "mapping": {
-          "background": {
-            "color": { "value": "transparent", "type": "color" }
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-#### Step 3: Add class/variant to `wm-listtemplate` in markup
-
-Every `wm-listtemplate` in a flat list MUST have `class` and `variant` attributes:
-```xml
-<wm-listtemplate name="tmpl" class="list-template-flat" variant="flat">
-```
-
-**When to use this template:** Almost always! The majority of designs use clean/flat lists. Only SKIP this template when the design explicitly shows card-like list items with visible shadows, borders, and backgrounds per item.
-
-**What about the item wrapper defaults (shadow, white bg, borderRadius, padding)?** These come from the `wm-list` component's hardcoded `item` styles. Because `item.*` tokens don't work in RN, these defaults persist. The `list-template` transparent background helps by making the inner content visually dominant. For most designs, styling the template content (via containers/labels inside the template) is sufficient. The item wrapper's 4px padding and 6px borderRadius are usually subtle enough to be acceptable.
+| Widget | Dangerous Default | When to Override | Override Token |
+|--------|------------------|-----------------|----------------|
+| `select` | **minWidth: 160px** | Inline/embedded selects that should shrink to content | `min-width: "0px"` |
+| `select` | padding: 12px, borderWidth: 1px, borderRadius: 6px | Select inside a styled container (pill row, card) | Full inline select override template (see below) |
+| `btn` | **textTransform: capitalize** | Design shows lowercase or UPPERCASE text | `text-transform: "none"` or `"uppercase"` |
+| `btn` | padding: 12px/24px, minHeight: 40px | Icon-only buttons or compact buttons | `padding: "0px"`, `height`, `min-width` |
+| `btn` | borderRadius: 32px | Square or less-rounded buttons | `radius: "Npx"` |
+| `rating` | **icon.size: 32px** | Small inline star ratings | `icon.size: "16px"` |
+| `rating` | active star color: gold (`{color.warning.@.value}`) | Design uses a non-gold filled star color | `states.active.icon.color: "#hexcolor"` |
+| `list-template` | **boxShadow: subtle elevation** | Flat list rows without shadow | `box-shadow: "{elevation.shadow.none.value}"` (in `list-template` token) |
+| `list-template` | borderRadius: 6px | Sharp-cornered list rows | `border.radius: "{radius.none.value}"` (in `list-template` token) |
+| `list-template` | minHeight: 56px | Compact list rows | `min-height: "Npx"` (in `list-template` token) |
+| `chips` | chip.borderRadius: 8px, chip.minWidth: 80px, chip.elevation: 1 | Custom-sized/flat chips | `item.border.radius.@`, `item.min-width`, `shadow` |
+| `chips` | active bg: secondary.container, active color: on-surface.variant | Selected chip with custom colors (dark bg, white text) | `states.active.background-color`, `states.active.color`, `states.active.item.border.color` |
+| `search` | borderRadius: 28px, text.minHeight: 56px | Non-pill or compact search bars | `border.radius`, `height` |
+| `picture` | width: 270px | Any picture that should fill parent | Always set explicit `width` prop |
+| `progress-bar` | progressBar.height: 4px | Thicker progress bars | `fill.height: "Npx"` |
+| `carousel` | slide.transform: scale(0.8) | Full-size flat slides | Override slide transform tokens |
+| `card` | width: 100% | Fixed-width cards | Override root width |
 
 ### CRITICAL: Inline Select Complete Override Template
 
@@ -547,21 +567,21 @@ When a `wm-select` is embedded inside a styled container (like a pill selector r
 {
   "min-width": { "value": "{space.0.value}", "type": "space" },
   "background": {
-    "color": { "value": "transparent", "type": "color" }
+    "color": { "value": "{color.transparent.@.value}", "type": "color" }
   },
   "border": {
     "width": { "value": "{border.width.0.value}", "type": "border" },
     "style": { "value": "none", "type": "border" },
-    "color": { "value": "transparent", "type": "color" },
+    "color": { "value": "{color.transparent.@.value}", "type": "color" },
     "radius": { "value": "{radius.none.value}", "type": "radius" }
   },
   "padding": { "value": "{space.0.value}", "type": "space" },
   "arrow-button": {
-    "background-color": { "value": "transparent", "type": "color" },
+    "background-color": { "value": "{color.transparent.@.value}", "type": "color" },
     "padding": { "value": "{space.0.value}", "type": "space" },
     "border-width": { "value": "{border.width.0.value}", "type": "border" },
     "border-style": { "value": "none", "type": "border" },
-    "border-color": { "value": "transparent", "type": "color" }
+    "border-color": { "value": "{color.transparent.@.value}", "type": "color" }
   }
 }
 ```
@@ -583,6 +603,7 @@ When a `wm-select` is embedded inside a styled container (like a pill selector r
 - When a design has sub-part styling (e.g., card title color differs from body), use part-prefixed tokens
 - Root-level tokens (no prefix) apply to the widget's root/container part
 - **Always check the Widget Default Overrides Checklist above** before writing tokens
+- **Use shorthand for `padding`, `margin`, `border.width`, and `border.radius`** — NEVER use longhand sub-properties (`padding.top`, `padding.left`, etc.). Use CSS shorthand: 1 value (all sides), 2 values (vertical horizontal), or 4 values (top right bottom left). For single-side borders, use `"{border.width.0.value} {border.width.0.value} {border.width.1.value} {border.width.0.value}"` — NOT `border.width: 0`.
 
 ## Common Token Mistakes
 
@@ -598,3 +619,6 @@ When a `wm-select` is embedded inside a styled container (like a pill selector r
 | Root key `"button"` | Root key `"btn"` | Buttons use `btn` prefix |
 | `{ "btn": { "x": { "mapping": ... } } }` | `{ "btn": { "appearances": { "x": { "mapping": ... } } } }` | Missing `appearances` level |
 | `"border.color": { "value": "..." }` | `"border": { "color": { "value": "..." } }` | Must be nested object |
+| `"border": { "width": { "value": "{border.width.0.value}" } }` (design has bottom-only border) | `"border": { "width": { "value": "{border.width.0.value} {border.width.0.value} {border.width.1.value} {border.width.0.value}" } }` | `0` removes ALL borders; use shorthand for single-side borders |
+| `"padding": { "top": {...}, "bottom": {...}, "left": {...}, "right": {...} }` | `"padding": { "value": "14px 20px", "type": "space" }` | Longhand padding removed; use shorthand (1, 2, or 4 values) |
+| `"border": { "radius": { "value": "{radius.none.value}" } }` (design has top-only rounding) | `"border": { "radius": { "value": "{radius.sm.value} {radius.sm.value} 0px 0px" } }` | Use shorthand for per-corner radius |
